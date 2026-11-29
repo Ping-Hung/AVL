@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "hbt.h"
+#include "include/hbt.h"
 
 int main(void)
 {

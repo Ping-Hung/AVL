@@ -12,15 +12,15 @@ typedef struct _Tnode {
 } Tnode;
 #define HBT_MAX ((1U << 28) - 1)  /* preserve the MSB for signedness: so use 2^28 - 1.
                                    * Equates to 0x0fffffff*/
-#define HBT_MIN -MAX_KEY
+#define HBT_MIN -HBT_MAX - 1
 
 /* create */
+int avl_create(FILE *fp);
 
 /* insertion */
 int avl_insert(Tnode *root, int key);
 
 /* deletion */
 int avl_delete(Tnode *root, int key);
-
 
 #endif
