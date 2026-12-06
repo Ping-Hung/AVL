@@ -1,12 +1,15 @@
 #ifndef __HBT_H__
 #define __HBT_H__
 
+#include <assert.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <ctype.h>
 
+/* balanced tree/node: -1 ≤ node.balance ≤ 1 */
 typedef struct _Tnode {
     int key:29;         
-    int balance:3;  /* balance = height(left) - height(right) by DEFINITION */
+    int balance:3;  /* balance := height(left) - height(right) by DEFINITION */
     struct _Tnode *left;
     struct _Tnode *right;
 } Tnode;
@@ -14,13 +17,24 @@ typedef struct _Tnode {
                                    * Equates to 0x0fffffff*/
 #define HBT_MIN -HBT_MAX - 1
 
+/* helper util (like loggers) */
+#define log_err(msg, src) fprintf(stderr, "[%s] %s\n", (src), (msg))
+
+/*
+ * input: file specifying how a tree should be built
+ * output: a HBT living on the heap
+ */
+
 /* create */
-int avl_create(FILE *fp);
+int avl_create(FILE *fp, Tnode **a_root);
 
 /* insertion */
-int avl_insert(Tnode *root, int key);
+int avl_insert(Tnode **a_root, int key);
 
 /* deletion */
-int avl_delete(Tnode *root, int key);
+int avl_delete(Tnode **a_root, int key);
+
+/* produce outfile */
+int avl_print(Tnode *root, FILE *fp);
 
 #endif

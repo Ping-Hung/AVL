@@ -1,5 +1,5 @@
 CC=gcc
-FLAGS=-Werror -Wall -pedantic -std=c99
+FLAGS=-Werror -Wall -Wvla -pedantic -std=c99 -g
 SRC=$(wildcard src/*.c)
 EXE=pa4
 
@@ -9,4 +9,4 @@ $(EXE): $(EXE).c $(SRC)
 clean:
 	rm $(EXE)
 
-
+.PHONY: clean
