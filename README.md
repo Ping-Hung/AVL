@@ -9,6 +9,13 @@ $O(\log n)$
 - [ ] build tree (`-b`): insertion
 - [ ] dedicated tear-down function (optional)
 
+# Side Notes:
+* examples/ops[\d+].b are binary files: they are stored in **little endian order** (least
+  significant byte first) on my computer (X86)
+* python will convert a hex string into **unsigned** representation in base 10.
+    * to convert this to ***signed*** values, just do $h - 2^{\text{width}}$, where $h$ is the hex
+      string.
+
 # Options
 ## Building Height-Balanced BST: `-b`
 * input: binary infile: `<key><operation>` := `sizeof(int)+sizeof(char)`
