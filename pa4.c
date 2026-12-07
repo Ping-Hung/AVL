@@ -10,38 +10,38 @@ int main(int argc, char *argv[])
 {
     FILE *fp;
     int op_err = 0;
-    int is_bst, is_height_balanced;
-
-    if (argc != 3 && argc != 4) {
-        usage(argv[0]);
-        goto failure;
-    } 
-
-    if (strcmp(argv[1], "-b") == 0) {
-        /* 1. open infile: binary file; <key><build_instruction> on each line
-         * 2. build BST according to infile instructions
-         * 3. print BST constructed to outfile (binary file): pre-order traversal
-         */
-        fp = fopen(argv[2], "rb");
-        fclose(fp);
-    } else if (strcmp(argv[1], "-e") == 0) {
-        /* 1. open infile: another binary file
-         * 2. read and decide if this is a valid BST
-         * 3. print status to stdout 
-         */
-
-        fp = fopen(argv[2], "rb");
-
-        fclose(fp);
-    } else {
-        /* wrong usage format */
-        usage(argv[0]);
-        goto failure;
-    }
-
-    return EXIT_SUCCESS;
-failure:
-    return EXIT_FAILURE;
+    int is_bst = -1, is_height_balanced = -1;
+     if (argc != 3 && argc != 4) {
+         usage(argv[0]);
+         goto failure;
+     } 
+ 
+     if (strcmp(argv[1], "-b") == 0) {
+         /* 1. open infile: binary file; <key><build_instruction> on each line
+          * 2. build BST according to infile instructions
+          * 3. print BST constructed to outfile (binary file): pre-order traversal
+          */
+         fp = fopen(argv[2], "rb");
+         fclose(fp);
+     } else if (strcmp(argv[1], "-e") == 0) {
+         /* 1. open infile: another binary file
+          * 2. read and decide if this is a valid BST
+          * 3. print status to stdout 
+          */
+ 
+         fp = fopen(argv[2], "rb");
+ 
+         fclose(fp);
+         eval_print_status(op_err, is_bst, is_height_balanced);
+     } else {
+         /* wrong usage format */
+         usage(argv[0]);
+         goto failure;
+     }
+ 
+   return EXIT_SUCCESS;
+ failure:
+     return EXIT_FAILURE;
 }
 
 static void usage(char *prog_name) 

@@ -4,20 +4,35 @@ static void _avl_write_preorder(Tnode *root, FILE *fp);
 static Tnode *_alloc_node();
 
 /* main APIs */
+/* @brief:
+ *      create a tree from given file pointer, returns build status code
+ *      1: no problem, successful tree construction
+ *      0: error was encountered while building the tree
+ *     -1: infile is invalid that connot be opened.
+ * @precondition:
+ *      a_root is a valid Tnode ** 
+ * @postcondition:
+ *      A tree build as specified by the file pointed to by fp, which is pointed to by *a_root
+ */
 int avl_create(FILE *fp, Tnode **a_root)
 {
     int ret = 1;
     if (!fp) {
         log_err(__func__, "invalid fp, exiting");
-        return -1;
+        ret = -1;
+        goto build_err;
     }
     struct line_entry { int key; char instr; } line = { 0 };
     do {
-        fread(&line, sizeof(line), 1, fp);
+        fread(&(line.key), sizeof(line.key), 1, fp);
+        fread(&(line.instr), sizeof(line.instr), 1, fp);
         switch (line.instr) {
         case 'i':
             /* insert to the tree */
-            avl_insert(a_root, line.key);
+            ret = avl_insert(a_root, line.key);
+            if (ret == 0) {
+                goto build_err;
+            }
             break;
         case 'd':
             /* delete from the tree */
@@ -28,27 +43,43 @@ int avl_create(FILE *fp, Tnode **a_root)
             ret = 0;
             goto build_err;
         }
-    } while (!feof(fp)); /* ideally this should work, but this could be modified based on infile
-                            format) */
+    } while (!feof(fp));
 build_err:
     fclose(fp);
     return ret;
 }
 
-/* @brief: Search and insert key to tree referred to by *a_root. Rotations are performed as needed to
- * balance the tree
- * @precondition: balanced tree with n nodes
- * @postcondition: balanced tree with a node containing *key* inserted, total nodes = n + 1.
+/* @brief: 
+ *      Search and insert key to tree referred to by *a_root. Rotations are performed as needed to
+ *      balance the tree. If there are duplicate nodes, put them to the left subtree of existing
+ *      node.
+ * @precondition: 
+ *      balanced tree with n nodes
+ * @postcondition: 
+ *      balanced tree with a node containing *key* inserted, total nodes = n + 1.
  */
 int avl_insert(Tnode **a_root, int key)
 {
     assert(a_root && "parameter a_root needs to be non-NULL");
-    if (!*a_root) {
-        *a_root = _alloc_node();
-        **a_root = (Tnode) {.key = key, .balance = 0, left = NULL, right = NULL};
+    /* search for a spot to insert, this spot should be a NULL node */
+    Tnode **loc = a_root;
+    while (*loc) {
+        if (key <= (*loc)->key) {
+            loc = &(*loc)->left;
+        } else {
+            loc = &(*loc)->right;
+        }
+    } 
+    /* *loc is NULL now for an insertion */
+    *loc = _alloc_node();
+    if (!*loc) {
+        /* at this stage the tree config is still unchanged, so no need to do any rotation */
+        log_err(__func__, "aborting");
         return 0;
     }
-    return 0;
+    **loc = (Tnode) {.key = key, .balance = 0 /* no child node */, .left = NULL, .right = NULL};
+    /* check balance from the bottom up, find the youngest ancester (ya) to perform rotation */
+    return 1;
 }
 
 int avl_delete(Tnode **a_root, int key)
@@ -102,9 +133,6 @@ static void _avl_write_preorder(Tnode *root, FILE *fp)
 }
 static Tnode *_alloc_node()
 {
-    if (key < HBT_MIN || key > HBT_MAX) {
-        return NULL;
-    }
     Tnode *node = malloc(sizeof(*node));
     if (!node) {
         log_err(__func__, "malloc failed.");
