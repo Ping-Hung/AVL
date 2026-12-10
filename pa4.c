@@ -3,11 +3,18 @@
 #include <string.h>
 #include "include/hbt.h"
 
-static void usage(char *prog_name);
-static void eval_print_status(int op, int bst, int hbt);
+static void usage(char *prog_name) 
+{
+    fprintf(stdout, "%s -[b|e] infile outfile\n", prog_name);
+}
+static void eval_print_status(int op, int bst, int hbt) 
+{
+    fprintf(stdout, "%d,%d,%d\n", op, bst, hbt);
+}
 
 int main(int argc, char *argv[])
 {
+
     FILE *fp;
     int op_err = 0;
     int is_bst = -1, is_height_balanced = -1;
@@ -42,14 +49,4 @@ int main(int argc, char *argv[])
    return EXIT_SUCCESS;
  failure:
      return EXIT_FAILURE;
-}
-
-static void usage(char *prog_name) 
-{
-    fprintf(stdout, "%s -[b|e] infile outfile\n", prog_name);
-}
-
-static void eval_print_status(int op, int bst, int hbt) 
-{
-    fprintf(stdout, "%d,%d,%d\n", op, bst, hbt);
 }

@@ -4,7 +4,8 @@ static void _avl_write_preorder(Tnode *root, FILE *fp);
 static Tnode *_alloc_node();
 
 /* main APIs */
-/* @brief:
+/**
+ * @brief:
  *      create a tree from given file pointer, returns build status code
  *      1: no problem, successful tree construction
  *      0: error was encountered while building the tree
@@ -49,7 +50,8 @@ build_err:
     return ret;
 }
 
-/* @brief: 
+/**
+ * @brief: 
  *      Search and insert key to tree referred to by *a_root. Rotations are performed as needed to
  *      balance the tree. If there are duplicate nodes, put them to the left subtree of existing
  *      node.
@@ -61,25 +63,46 @@ build_err:
 int avl_insert(Tnode **a_root, int key)
 {
     assert(a_root && "parameter a_root needs to be non-NULL");
+    Tnode *ya; /*  parent of parent */
+    Tnode *parent = NULL;
+    Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
-    Tnode **loc = a_root;
-    while (*loc) {
-        if (key <= (*loc)->key) {
-            loc = &(*loc)->left;
+    while (*new) {
+        ya = parent;
+        parent = *new; /* old *new ("container of" new) */
+        if (key <= (*new)->key) {
+            new = &(*new)->left;
         } else {
-            loc = &(*loc)->right;
+            new = &(*new)->right;
         }
-    } 
-    /* *loc is NULL now for an insertion */
-    *loc = _alloc_node();
-    if (!*loc) {
-        /* at this stage the tree config is still unchanged, so no need to do any rotation */
+    }
+    *new = _alloc_node();
+    if (*new == NULL) {
         log_err(__func__, "aborting");
         return 0;
     }
-    **loc = (Tnode) {.key = key, .balance = 0 /* no child node */, .left = NULL, .right = NULL};
-    /* check balance from the bottom up, find the youngest ancester (ya) to perform rotation */
-    return 1;
+    **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
+    /* update balance from the bottom up. */ 
+    if (*new == parent->left) {
+        parent->balance += 1;
+        /* if parent's balance becomes non-zero, it's height increased */
+        if (parent->balance != 0) {
+            ya->balance += 1;
+        }
+    } else {
+        parent->balance -= 1;
+        if (parent->balance != 0) {
+            ya->balance += 1;
+        }
+    }
+    /* Perform rotation on youngest ancestor (ya) as neccessary */
+    if (ya->balance == 2) {
+
+    }
+    if (ya->balance == -2) {
+
+    }
+    return 1;   /* insert successfully */
 }
 
 int avl_delete(Tnode **a_root, int key)
@@ -98,7 +121,7 @@ int avl_print(Tnode *root, FILE *fp)
     return 0;
 }
 
-/*
+/**
  *  print BST constructed to outfile (binary file): pre-order traversal
  *  each non-NULL node has <key><child_status> := <int><char ∈ [0,3]>
  *    - 0: no child node ⇔  a leaf node
@@ -131,6 +154,7 @@ static void _avl_write_preorder(Tnode *root, FILE *fp)
     _avl_write_preorder(root->left, fp);
     _avl_write_preorder(root->right, fp);
 }
+
 static Tnode *_alloc_node()
 {
     Tnode *node = malloc(sizeof(*node));
