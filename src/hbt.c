@@ -2,6 +2,7 @@
 
 static void _avl_write_preorder(Tnode *root, FILE *fp);
 static Tnode *_alloc_node();
+static void _balance_update_along(Tnode *start, Tnode *end);
 
 /* main APIs */
 /**
@@ -11,9 +12,12 @@ static Tnode *_alloc_node();
  *      0: error was encountered while building the tree
  *     -1: infile is invalid that connot be opened.
  * @precondition:
- *      a_root is a valid Tnode ** 
+ *      a_root is a valid Tnode **, referring to an address holding NULL (ideally)
  * @postcondition:
- *      A tree build as specified by the file pointed to by fp, which is pointed to by *a_root
+ *      A tree build as specified by the file pointed to by fp, which is pointed to by *a_root. This
+ *      tree shall
+ *      1. follows the BST property.
+ *      2. be height balanced.
  */
 int avl_create(FILE *fp, Tnode **a_root)
 {
@@ -56,53 +60,96 @@ build_err:
  *      balance the tree. If there are duplicate nodes, put them to the left subtree of existing
  *      node.
  * @precondition: 
- *      balanced tree with n nodes
+ *      balanced BST with n nodes, obeying the BST property
  * @postcondition: 
- *      balanced tree with a node containing *key* inserted, total nodes = n + 1.
+ *      balanced BST with a node containing *key* inserted, total nodes = n + 1. BST property
+ *      maintained.
+ *
  */
 int avl_insert(Tnode **a_root, int key)
 {
     assert(a_root && "parameter a_root needs to be non-NULL");
-    Tnode *ya; /*  parent of parent */
-    Tnode *parent = NULL;
+
+    Tnode *ya = NULL;       /* youngest ancestor: a node with balance = ±1 is a plausible
+                               candidate */
+    Tnode *parent = NULL;   /* "containter" of new (i.e. parent->left == *new or 
+                               parent->right == *new is the invariant */
     Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
     while (*new) {
-        ya = parent;
-        parent = *new; /* old *new ("container of" new) */
+        if ((*new)->balance == 1 || (*new)->balance == -1) {
+            ya = *new;
+        }
+        parent = *new;
         if (key <= (*new)->key) {
             new = &(*new)->left;
         } else {
             new = &(*new)->right;
         }
-    }
+    }  /* shall ensure:
+          1. ya is going to become unbalanced after insertion (i.e. balance == ±1 or balance != 0)
+          2. ya is closest to the inserted node  */
     *new = _alloc_node();
     if (*new == NULL) {
         log_err(__func__, "aborting");
-        return 0;
+        goto insert_error;
     }
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
-    /* update balance from the bottom up. */ 
-    if (*new == parent->left) {
-        parent->balance += 1;
-        /* if parent's balance becomes non-zero, it's height increased */
-        if (parent->balance != 0) {
-            ya->balance += 1;
-        }
+    /* update parent's balance, this tells whether the tree grows taller  */
+    if (key <= parent->key) {
+        parent->balance++;
     } else {
-        parent->balance -= 1;
-        if (parent->balance != 0) {
-            ya->balance += 1;
-        }
+        parent->balance--;
     }
+    /*  update balance from ya to *new (parent's child) (depending on how parent->balance) */
+    if (parent->balance == 0) {
+        /* overall height of tree rooted at ya stays unchanged, insertion completed without the need
+         * of rotation*/
+        goto insert_success;
+    }
+    /* parent->balance can only be -1 or 1 now (i.e. taller on one side) */
+    /* update the balances of the subtree rooted at ya: top-down */
+    _balance_update_along(ya, parent);
+
     /* Perform rotation on youngest ancestor (ya) as neccessary */
-    if (ya->balance == 2) {
+    if (ya->balance < 2 && ya->balance > -2) { 
+        /* no height change after insertion (ya->balance = -1, 0, or 1)*/
+        goto insert_success;
+    } 
+    Tnode *child = (key <= ya->key) ? ya->left : ya->right;
+    switch (ya->balance) {
+    case -2: 
+        {
+            if (child->balance == -1) {
+                /* case 1: one rotation only */
 
-    }
-    if (ya->balance == -2) {
+            } 
+            if (child->balance == 1) {
+                /* case 2: 2 rotations: has three sub-cases */
+            }
 
+        } break;
+    case 2:
+        {
+            if (child->balance == 1) {
+                /* case 1: 1 rotations */
+            }
+            if (child->balance == -1) {
+                /* case 2: 2 rotations, has three sub-cases */
+
+            } 
+
+        } break;
+    default:
+        log_err(__func__, "youngest ancestor has weird balance after balance update");
+        fprintf(stderr, "[%s], ya->balance = %d\n", __func__, ya->balance);
+        goto insert_error;
     }
-    return 1;   /* insert successfully */
+
+insert_success:
+    return 1;
+insert_error:
+    return 0;
 }
 
 int avl_delete(Tnode **a_root, int key)
@@ -134,11 +181,8 @@ static void _avl_write_preorder(Tnode *root, FILE *fp)
     if (!root) {
         return;
     }
-    /* sentinel values that are invalid by definition */
-    int key = 0xffffffff;
-    char status = 0xff; 
-    key = root->key;
-    status = (char)root->balance;
+    int key = root->key;
+    char status = (char)root->balance;
     if (key < HBT_MIN || key > HBT_MAX) {
         log_err(__func__, "\tinvalid key");
         fprintf(stderr, "key = %d\n", key);
@@ -163,4 +207,40 @@ static Tnode *_alloc_node()
         return NULL;
     }
     return node;
+}
+
+/**
+ * @brief: update the balance field of every node on path [start, end). Note that end->balance is
+ * not updated. i.e. end is not part of the path, the last node whose balance is updated is the
+ * *parent* of end.
+ * @precondition: 
+ *      - start = ya, end = parent of newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is not updated
+ * @postcondition: 
+ *      - start = ya, end = newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is UPDATED
+ *      - NOTHING ELSE IS CHANGED
+ */
+static inline void _balance_update_along(Tnode *start, Tnode *end)
+{
+    /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
+    if (!start) {
+        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
+        return;
+    }
+    if (!end) {
+        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
+        return;
+    }
+    while (start != end) {
+        if (end->key > start->key) {
+            start->balance--;
+            start = start->right;
+        } else {
+            start->balance++;
+            start = start->left;
+        }
+    }
 }
