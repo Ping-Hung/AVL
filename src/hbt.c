@@ -1,8 +1,111 @@
 #include "../include/hbt.h"
 
-static void _avl_write_preorder(Tnode *root, FILE *fp);
+/**
+ *  print BST constructed to outfile (binary file): pre-order traversal
+ *  each non-NULL node has <key><child_status> := <int><char ∈ [0,3]>
+ *    - 0: no child node ⇔  a leaf node
+ *    - 1: has right child
+ *    - 2: has left child
+ *    - 3: has left and right children
+ */
+static void _avl_write_preorder(Tnode *root, FILE *fp)
+{
+    if (!root) {
+        return;
+    }
+    int key = root->key;
+    char status = (char)root->balance;
+    if (key < HBT_MIN || key > HBT_MAX) {
+        log_err(__func__, "\tinvalid key");
+        fprintf(stderr, "key = %d\n", key);
+        return;
+    }
+    if (status < 0 || status > 3) {
+        log_err(__func__, "invalid status");
+        fprintf(stderr, "\tstatus = %d\n", status);
+        return;
+    }
+    fwrite(&key, sizeof(key), 1, fp);
+    fwrite(&status, sizeof(status), 1, fp);
+    _avl_write_preorder(root->left, fp);
+    _avl_write_preorder(root->right, fp);
+}
 static Tnode *_alloc_node();
-static void _balance_update_along(Tnode *start, Tnode *end);
+/**
+ * @brief: update the balance field of every node on path [start, end). Note that end->balance is
+ * not updated. i.e. end is not part of the path, the last node whose balance is updated is the
+ * *parent* of end.
+ * @precondition: 
+ *      - start = ya, end = parent of newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is not updated
+ * @postcondition: 
+ *      - start = ya, end = newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is UPDATED
+ *      - NOTHING ELSE IS CHANGED
+ */
+static inline void _balance_update_along(Tnode *start, Tnode *end)
+{
+    /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
+    if (!start) {
+        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
+        return;
+    }
+    if (!end) {
+        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
+        return;
+    }
+    while (start != end) {
+        if (end->key > start->key) {
+            start->balance--;
+            start = start->right;
+        } else {
+            start->balance++;
+            start = start->left;
+        }
+    }
+}
+
+/**
+ * @brief: clock wise rotation 
+ * @precondition: 
+ *  - (*node)->left == child
+ *  - BST property maintained
+ * @postcondition:
+ *  - (*child)->right == *node
+ *  - BST property maintained
+ */
+static inline void CR(Tnode **node, Tnode **child)
+{
+    assert(node && child);
+    assert((*node)->left == child);
+    Tnode *tmp = *node;
+    (*node)->left = (*child)->right;
+    (*child)->right = *node;
+    *node = *child;
+    *child = tmp;
+}
+
+/**
+ * @brief: counter-clock wise rotation 
+ * @precondition: 
+ *  - (*node)->right == child
+ *  - BST property maintained
+ * @postcondition:
+ *  - (*child)->left == *node
+ *  - BST property maintained
+ */
+static inline void CCR(Tnode **node, Tnode **child)
+{
+    assert(node && child);
+    assert((*node)->right == *child);
+    Tnode *tmp = *node;
+    (*node)->right = (*child)->left;
+    (*child)->left = *node;
+    *node = *child;
+    *child = tmp;
+}
 
 /* main APIs */
 /**
@@ -73,7 +176,7 @@ int avl_insert(Tnode **a_root, int key)
     Tnode *ya = NULL;       /* youngest ancestor: a node with balance = ±1 is a plausible
                                candidate */
     Tnode *parent = NULL;   /* "containter" of new (i.e. parent->left == *new or 
-                               parent->right == *new is the invariant */
+                               parent->right == *new is the invariant) */
     Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
     while (*new) {
@@ -121,24 +224,42 @@ int avl_insert(Tnode **a_root, int key)
     case -2: 
         {
             if (child->balance == -1) {
-                /* case 1: one rotation only */
-
+                /**
+                 * case 1: ya and child have same polarity (both taller on the right)
+                 *  - one rotation only 
+                 *  - CR rotation: child becomes parent of ya
+                 */
+                CR(&ya, &child);
             } 
             if (child->balance == 1) {
-                /* case 2: 2 rotations: has three sub-cases */
+                /**
+                 * case 2: ya and child different polarity
+                 *  - 2 rotations
+                 *  - has three sub-cases 
+                 */
             }
 
         } break;
     case 2:
         {
             if (child->balance == 1) {
-                /* case 1: 1 rotations */
+                /**
+                 * case 1: ya and child have same polarity (both taller on the left)
+                 *  - one rotation only 
+                 *  - CCR rotation: child becomes the parent of ya
+                 */
+                CCR(&ya, &child);
+                ya->balance = 0;
+                child->balance = 0;
             }
             if (child->balance == -1) {
-                /* case 2: 2 rotations, has three sub-cases */
+                /**
+                 * case 2: ya and child different polarity
+                 *  - 2 rotations
+                 *  - has three sub-cases 
+                 */
 
             } 
-
         } break;
     default:
         log_err(__func__, "youngest ancestor has weird balance after balance update");
@@ -168,36 +289,6 @@ int avl_print(Tnode *root, FILE *fp)
     return 0;
 }
 
-/**
- *  print BST constructed to outfile (binary file): pre-order traversal
- *  each non-NULL node has <key><child_status> := <int><char ∈ [0,3]>
- *    - 0: no child node ⇔  a leaf node
- *    - 1: has right child
- *    - 2: has left child
- *    - 3: has left and right children
- */
-static void _avl_write_preorder(Tnode *root, FILE *fp)
-{
-    if (!root) {
-        return;
-    }
-    int key = root->key;
-    char status = (char)root->balance;
-    if (key < HBT_MIN || key > HBT_MAX) {
-        log_err(__func__, "\tinvalid key");
-        fprintf(stderr, "key = %d\n", key);
-        return;
-    }
-    if (status < 0 || status > 3) {
-        log_err(__func__, "invalid status");
-        fprintf(stderr, "\tstatus = %d\n", status);
-        return;
-    }
-    fwrite(&key, sizeof(key), 1, fp);
-    fwrite(&status, sizeof(status), 1, fp);
-    _avl_write_preorder(root->left, fp);
-    _avl_write_preorder(root->right, fp);
-}
 
 static Tnode *_alloc_node()
 {
@@ -209,38 +300,4 @@ static Tnode *_alloc_node()
     return node;
 }
 
-/**
- * @brief: update the balance field of every node on path [start, end). Note that end->balance is
- * not updated. i.e. end is not part of the path, the last node whose balance is updated is the
- * *parent* of end.
- * @precondition: 
- *      - start = ya, end = parent of newly inserted node; both cannot be NULL
- *      - BST property has to be maintained
- *      - height balance is not updated
- * @postcondition: 
- *      - start = ya, end = newly inserted node; both cannot be NULL
- *      - BST property has to be maintained
- *      - height balance is UPDATED
- *      - NOTHING ELSE IS CHANGED
- */
-static inline void _balance_update_along(Tnode *start, Tnode *end)
-{
-    /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
-    if (!start) {
-        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
-        return;
-    }
-    if (!end) {
-        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
-        return;
-    }
-    while (start != end) {
-        if (end->key > start->key) {
-            start->balance--;
-            start = start->right;
-        } else {
-            start->balance++;
-            start = start->left;
-        }
-    }
-}
+
