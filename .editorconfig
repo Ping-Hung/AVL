@@ -1,4 +1,5 @@
 root = true
+[*.{c,h,md}]
 [**/**.{c,h,md}]
 
 indent_style = space

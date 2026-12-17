@@ -1,111 +1,10 @@
 #include "../include/hbt.h"
 
-/**
- *  print BST constructed to outfile (binary file): pre-order traversal
- *  each non-NULL node has <key><child_status> := <int><char ∈ [0,3]>
- *    - 0: no child node ⇔  a leaf node
- *    - 1: has right child
- *    - 2: has left child
- *    - 3: has left and right children
- */
-static void _avl_write_preorder(Tnode *root, FILE *fp)
-{
-    if (!root) {
-        return;
-    }
-    int key = root->key;
-    char status = (char)root->balance;
-    if (key < HBT_MIN || key > HBT_MAX) {
-        log_err(__func__, "\tinvalid key");
-        fprintf(stderr, "key = %d\n", key);
-        return;
-    }
-    if (status < 0 || status > 3) {
-        log_err(__func__, "invalid status");
-        fprintf(stderr, "\tstatus = %d\n", status);
-        return;
-    }
-    fwrite(&key, sizeof(key), 1, fp);
-    fwrite(&status, sizeof(status), 1, fp);
-    _avl_write_preorder(root->left, fp);
-    _avl_write_preorder(root->right, fp);
-}
 static Tnode *_alloc_node();
-/**
- * @brief: update the balance field of every node on path [start, end). Note that end->balance is
- * not updated. i.e. end is not part of the path, the last node whose balance is updated is the
- * *parent* of end.
- * @precondition: 
- *      - start = ya, end = parent of newly inserted node; both cannot be NULL
- *      - BST property has to be maintained
- *      - height balance is not updated
- * @postcondition: 
- *      - start = ya, end = newly inserted node; both cannot be NULL
- *      - BST property has to be maintained
- *      - height balance is UPDATED
- *      - NOTHING ELSE IS CHANGED
- */
-static inline void _balance_update_along(Tnode *start, Tnode *end)
-{
-    /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
-    if (!start) {
-        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
-        return;
-    }
-    if (!end) {
-        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
-        return;
-    }
-    while (start != end) {
-        if (end->key > start->key) {
-            start->balance--;
-            start = start->right;
-        } else {
-            start->balance++;
-            start = start->left;
-        }
-    }
-}
-
-/**
- * @brief: clock wise rotation 
- * @precondition: 
- *  - (*node)->left == child
- *  - BST property maintained
- * @postcondition:
- *  - (*child)->right == *node
- *  - BST property maintained
- */
-static inline void CR(Tnode **node, Tnode **child)
-{
-    assert(node && child);
-    assert((*node)->left == child);
-    Tnode *tmp = *node;
-    (*node)->left = (*child)->right;
-    (*child)->right = *node;
-    *node = *child;
-    *child = tmp;
-}
-
-/**
- * @brief: counter-clock wise rotation 
- * @precondition: 
- *  - (*node)->right == child
- *  - BST property maintained
- * @postcondition:
- *  - (*child)->left == *node
- *  - BST property maintained
- */
-static inline void CCR(Tnode **node, Tnode **child)
-{
-    assert(node && child);
-    assert((*node)->right == *child);
-    Tnode *tmp = *node;
-    (*node)->right = (*child)->left;
-    (*child)->left = *node;
-    *node = *child;
-    *child = tmp;
-}
+static void _avl_write_preorder(Tnode *root, FILE *fp);
+static inline void _balance_update_along(Tnode *start, Tnode *end);
+static inline void CR(Tnode **node, Tnode **child);
+static inline void CCR(Tnode **node, Tnode **child);
 
 /* main APIs */
 /**
@@ -191,7 +90,8 @@ int avl_insert(Tnode **a_root, int key)
         }
     }  /* shall ensure:
           1. ya is going to become unbalanced after insertion (i.e. balance == ±1 or balance != 0)
-          2. ya is closest to the inserted node  */
+          2. ya is closest to the inserted node  
+          */
     *new = _alloc_node();
     if (*new == NULL) {
         log_err(__func__, "aborting");
@@ -216,49 +116,94 @@ int avl_insert(Tnode **a_root, int key)
 
     /* Perform rotation on youngest ancestor (ya) as neccessary */
     if (ya->balance < 2 && ya->balance > -2) { 
-        /* no height change after insertion (ya->balance = -1, 0, or 1)*/
+        /* no height change after insertion (ya->balance = -1, 0, or 1) */
         goto insert_success;
     } 
-    Tnode *child = (key <= ya->key) ? ya->left : ya->right;
+
+
+    /* at this point, *new is the newly inserted node; parent is its parent; ya is the youngest
+     * ancestor */
+    Tnode *B = (key <= ya->key) ? ya->left : ya->right;
+    Tnode *C = NULL;
     switch (ya->balance) {
-    case -2: 
-        {
-            if (child->balance == -1) {
+    case -2: {
+            if (B->balance == -1) {
                 /**
-                 * case 1: ya and child have same polarity (both taller on the right)
+                 * case 1: ya and B have same polarity (both taller on the right)
                  *  - one rotation only 
-                 *  - CR rotation: child becomes parent of ya
+                 *  - CCR rotation: B becomes parent of ya
                  */
-                CR(&ya, &child);
+                CCR(&ya, &B);
+                ya->balance = 0;
+                B->balance = 0;
             } 
-            if (child->balance == 1) {
+            if (B->balance == 1) {
                 /**
-                 * case 2: ya and child different polarity
+                 * case 2: ya and B different polarity
+                 *  => ya taller on the left; B taller on the right
+                 *  - B->left ⇔  C                                    
                  *  - 2 rotations
-                 *  - has three sub-cases 
+                 *  - three sub-cases 
                  */
+                C = B->left;
+                if (C == *new) {
+
+                } else if (key <= C->key) {
+
+                } else {
+
+                }
             }
 
         } break;
-    case 2:
-        {
-            if (child->balance == 1) {
+    case 2: {
+            if (B->balance == 1) {
                 /**
-                 * case 1: ya and child have same polarity (both taller on the left)
+                 * case 1: ya and B have same polarity (both taller on the left)
                  *  - one rotation only 
-                 *  - CCR rotation: child becomes the parent of ya
+                 *  - CR rotation: B becomes the parent of ya
                  */
-                CCR(&ya, &child);
+                CR(&ya, &B);
                 ya->balance = 0;
-                child->balance = 0;
+                B->balance = 0;
             }
-            if (child->balance == -1) {
+            if (B->balance == -1) {
                 /**
-                 * case 2: ya and child different polarity
+                 * case 2: ya and B have different polarity 
+                 *      => ya taller on the left; B taller on the right
+                 *  - B->right ⇔  C
                  *  - 2 rotations
-                 *  - has three sub-cases 
+                 *  - three sub-cases 
                  */
-
+                C = B->right;
+                if (C == *new) { /* case C: LR rotation and C has no subtrees */
+                    CR(&B, new);
+                    /* now old_new is above old_B */
+                    CCR(&ya, &B);
+                    /* now old_new is the parent of ya and B */
+                    assert(ya->left == B);
+                    assert(ya->right == *new);
+                    ya->balance = 0;
+                    B->balance = 0;
+                    (*new)->balance = 0;
+                } else if (key <= C->key ) { /* case A: C has subtrees, and *new
+                                                resides on the left */
+                    CR(&B, &C);
+                    CCR(&ya, &B);
+                    assert(ya->left == C);
+                    assert(ya->right == B);
+                    ya->balance = 0;
+                    B->balance = 0;
+                    C->balance = -1;
+                } else { /* case B: C has subtrees, and *new resides on the right */
+                    CCR(&B, &C);
+                    CR(&ya, &B);
+                    assert(ya->left == C);
+                    assert(ya->right == B);
+                    ya->balance = 0;
+                    B->balance = 1;
+                    C->balance = 0;
+                }
             } 
         } break;
     default:
@@ -278,7 +223,6 @@ int avl_delete(Tnode **a_root, int key)
     return 0;
 }
 
-
 int avl_print(Tnode *root, FILE *fp)
 {
     if (!fp) {
@@ -288,7 +232,6 @@ int avl_print(Tnode *root, FILE *fp)
     _avl_write_preorder(root, fp);
     return 0;
 }
-
 
 static Tnode *_alloc_node()
 {
@@ -300,4 +243,118 @@ static Tnode *_alloc_node()
     return node;
 }
 
+/**
+ *  print BST constructed to outfile (binary file): pre-order traversal
+ *  each non-NULL node has <key><child_config> := <int><char ∈ [0,3]>
+ *    - 0: no child node ⇔  a leaf node
+ *    - 1: has right child
+ *    - 2: has left child
+ *    - 3: has left and right children
+ */
+static void _avl_write_preorder(Tnode *root, FILE *fp)
+{
+    if (!root) {
+        return;
+    }
+    int key = root->key;
+    char config = (char)root->balance;
+    if (key < HBT_MIN || key > HBT_MAX) {
+        log_err(__func__, "\tinvalid key");
+        fprintf(stderr, "key = %d\n", key);
+        return;
+    }
+    if (config < 0 || config > 3) {
+        log_err(__func__, "invalid config");
+        fprintf(stderr, "\tconfig = %d\n", config);
+        return;
+    }
+    fwrite(&key, sizeof(key), 1, fp);
+    fwrite(&config, sizeof(config), 1, fp);
+    _avl_write_preorder(root->left, fp);
+    _avl_write_preorder(root->right, fp);
+}
+
+/**
+ * @brief: update the balance field of every node on path [start, end). Note that end->balance is
+ * not updated. i.e. end is not part of the path, the last node whose balance is updated is the
+ * *parent* of end.
+ * @precondition: 
+ *      - start = ya, end = parent of newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is not updated
+ * @postcondition: 
+ *      - start = ya, end = newly inserted node; both cannot be NULL
+ *      - BST property has to be maintained
+ *      - height balance is UPDATED
+ *      - NOTHING ELSE IS CHANGED
+ */
+static inline void _balance_update_along(Tnode *start, Tnode *end)
+{
+    /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
+    if (!start) {
+        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
+        return;
+    }
+    if (!end) {
+        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
+        return;
+    }
+    while (start != end) {
+        if (end->key > start->key) {
+            start->balance--;
+            start = start->right;
+        } else {
+            start->balance++;
+            start = start->left;
+        }
+    }
+}
+
+/**
+ * @brief: clock wise rotation 
+ * @precondition: 
+ *  - (*node)->left == child
+ *  - BST property maintained
+ * @postcondition:
+ *  - BST property maintained
+ *  - (*node)->right == child (*node gets updated to old child, which is now above old *node. Old
+ *  *node gets "pushed down" to the right of old *child)
+ *               _____
+ *              |    |
+ *              v   |
+ */
+static inline void CR(Tnode **node, Tnode **child)
+{
+    assert(node && child);
+    assert((*node)->left == *child);
+    Tnode *tmp = *node;
+    (*node)->left = (*child)->right;
+    (*child)->right = *node;
+    *node = *child;
+    *child = tmp;
+}
+
+/**
+ * @brief: counter-clock wise rotation 
+ * @precondition: 
+ *  - (*node)->right == child
+ *  - BST property maintained
+ * @postcondition:
+ *  - BST property maintained
+ *  - (*node)->left == child (*node gets updated to old child, which is now above old *node. Old
+ *  *node gets "pushed down" to the left of old *child)
+ *           _______
+ *          |      |
+ *         |       v
+ */
+static inline void CCR(Tnode **node, Tnode **child)
+{
+    assert(node && child);
+    assert((*node)->right == *child);
+    Tnode *tmp = *node;
+    (*node)->right = (*child)->left;
+    (*child)->left = *node;
+    *node = *child;
+    *child = tmp;
+}
 
