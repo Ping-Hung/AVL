@@ -99,6 +99,9 @@ int avl_insert(Tnode **a_root, int key)
         goto insert_error;
     }
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
+    if (!parent && !ya) { /* inserting to an empty tree */
+        goto insert_success;
+    }
     /* update parent's balance, this tells whether the tree grows taller  */
     if (key <= parent->key) {
         parent->balance++;
