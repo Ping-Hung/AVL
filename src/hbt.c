@@ -78,6 +78,7 @@ int avl_insert(Tnode **a_root, int key)
                                parent->right == *new is the invariant) */
     Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
+    /* might have to consider when *a_root is NULL, ya and parent are both NULL in that case */
     while (*new) {
         if ((*new)->balance == 1 || (*new)->balance == -1) {
             ya = *new;
@@ -146,7 +147,12 @@ int avl_insert(Tnode **a_root, int key)
                  *  - three sub-cases 
                  */
                 C = B->left;
-                if (C == *new) {
+                if (C == *new) { /* Case C */
+                    CCR(&B, new);
+                    /* now old_new is above old_B */
+                    CR(&ya, &B);
+                    /* now old_new is the parent of ya and B */
+
 
                 } else if (key <= C->key) {
 
