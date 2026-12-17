@@ -29,8 +29,16 @@ int main(int argc, char *argv[])
          * 3. print BST constructed to outfile (binary file): pre-order traversal
          */
         fp = fopen(argv[2], "rb");
-        avl_create(fp, &root);
-        // fclose(fp);
+        switch (avl_create(fp, &root)) {
+        case -1:
+            goto failure;
+        case 0:
+            log_err(__func__, "abnormal tree-build");
+            break;
+        default:
+            break;
+        }
+        fclose(fp);
 
         fp = fopen(argv[3], "wb");
         avl_print(root, fp);

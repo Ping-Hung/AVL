@@ -14,7 +14,7 @@ typedef struct _Tnode {
     int balance:3;  /* balance := height(left) - height(right) by DEFINITION */
     struct _Tnode *left;
     struct _Tnode *right;
-} Tnode;
+} Tnode; /* this looks like 24 bytes */
 #define HBT_MAX ((1U << 28) - 1)  /* preserve the MSB for signedness: so use 2^28 - 1.
                                    * Equates to 0x0fffffff*/
 #define HBT_MIN -HBT_MAX - 1

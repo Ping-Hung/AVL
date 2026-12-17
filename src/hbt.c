@@ -26,8 +26,7 @@ int avl_create(FILE *fp, Tnode **a_root)
     int ret = 1;
     if (!fp) {
         log_err(__func__, "invalid fp, exiting");
-        ret = -1;
-        goto build_err;
+        return -1;
     }
     struct line_entry { int key; char instr; } line = { 0 };
     while (fread(&(line.key), sizeof(line.key), 1, fp) == 1 &&
@@ -37,7 +36,7 @@ int avl_create(FILE *fp, Tnode **a_root)
             /* insert to the tree */
             ret = avl_insert(a_root, line.key);
             if (ret == 0) {
-                goto build_err;
+                goto exit;
             }
             break;
         case 'd':
@@ -47,11 +46,10 @@ int avl_create(FILE *fp, Tnode **a_root)
             log_err(__func__, "invalid instruction");
             fprintf(stderr, "instr = %c\n", line.instr);
             ret = 0;
-            goto build_err;
+            goto exit;
         }
     }
-build_err:
-    fclose(fp);
+exit:
     return ret;
 }
 
