@@ -68,6 +68,7 @@ exit:
  */
 int avl_insert(Tnode **a_root, int key)
 {
+    // TODO: remember to update *a_root after a change in tree config!!
     assert(a_root && "parameter a_root needs to be non-NULL");
 
     Tnode *ya = NULL;       /* youngest ancestor: a node with balance = ±1 is a plausible
@@ -87,10 +88,7 @@ int avl_insert(Tnode **a_root, int key)
         } else {
             new = &(*new)->right;
         }
-    }  /* shall ensure:
-          1. ya is going to become unbalanced after insertion (i.e. balance == ±1 or balance != 0)
-          2. ya is closest to the inserted node  
-          */
+    }  
     *new = _alloc_node();
     if (*new == NULL) {
         log_err(__func__, "aborting");
@@ -143,6 +141,7 @@ int avl_insert(Tnode **a_root, int key)
                      CCR(&ya, &B);
                      ya->balance = 0;
                      B->balance = 0;
+                     *a_root = ya;  // tentative solution, might only for this case only
                  } 
                  if (B->balance == 1) {
                      /**
@@ -193,6 +192,8 @@ int avl_insert(Tnode **a_root, int key)
                     CR(&ya, &B);
                     ya->balance = 0;
                     B->balance = 0;
+
+                    *a_root = ya;   // I think this is a tentative solution for this case only
                 }
                 if (B->balance == -1) {
                     /**
