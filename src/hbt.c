@@ -2,7 +2,7 @@
 
 static Tnode *_alloc_node();
 static void _avl_write_preorder(Tnode *root, FILE *fp);
-static inline void _balance_update_along(Tnode *start, Tnode *end);
+static inline void _update_balance_along(Tnode *start, Tnode *end);
 static inline void CR(Tnode **node, Tnode **child);
 static inline void CCR(Tnode **node, Tnode **child);
 
@@ -62,11 +62,12 @@ build_err:
  *      balance the tree. If there are duplicate nodes, put them to the left subtree of existing
  *      node.
  * @precondition: 
- *      balanced BST with n nodes, obeying the BST property
+ *      - balanced BST with n nodes
+ *      - BST property maintained
  * @postcondition: 
- *      balanced BST with a node containing *key* inserted, total nodes = n + 1. BST property
- *      maintained.
- *
+ *      - balanced BST with a node containing *key* inserted
+ *      - total nodes = n + 1. 
+ *      - BST property maintained.
  */
 int avl_insert(Tnode **a_root, int key)
 {
@@ -100,9 +101,10 @@ int avl_insert(Tnode **a_root, int key)
     }
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
     if (!parent && !ya) { /* inserting to an empty tree */
+        printf("inserting to empty tree\n");
         goto insert_success;
     }
-    /* update parent's balance, this tells whether the tree grows taller  */
+    /* update parent's balance, this decides if the tree grows taller  */
     if (key <= parent->key) {
         parent->balance++;
     } else {
@@ -116,7 +118,7 @@ int avl_insert(Tnode **a_root, int key)
     }
     /* parent->balance can only be -1 or 1 now (i.e. taller on one side) */
     /* update the balances of the subtree rooted at ya: top-down */
-    _balance_update_along(ya, parent);
+    _update_balance_along(ya, parent);
 
     /* Perform rotation on youngest ancestor (ya) as neccessary */
     if (ya->balance < 2 && ya->balance > -2) { 
@@ -124,101 +126,118 @@ int avl_insert(Tnode **a_root, int key)
         goto insert_success;
     } 
 
-
     /* at this point, *new is the newly inserted node; parent is its parent; ya is the youngest
      * ancestor */
-    Tnode *B = (key <= ya->key) ? ya->left : ya->right;
+    Tnode *B = (key <= ya->key) ? ya->left : ya->right; // may also consider using ya->balance to
+                                                        // decide which child to take on
     Tnode *C = NULL;
     switch (ya->balance) {
     case -2: {
-            if (B->balance == -1) {
-                /**
-                 * case 1: ya and B have same polarity (both taller on the right)
-                 *  - one rotation only 
-                 *  - CCR rotation: B becomes parent of ya
-                 */
-                CCR(&ya, &B);
-                ya->balance = 0;
-                B->balance = 0;
-            } 
-            if (B->balance == 1) {
-                /**
-                 * case 2: ya and B different polarity
-                 *  => ya taller on the left; B taller on the right
-                 *  - B->left ⇔  C                                    
-                 *  - 2 rotations
-                 *  - three sub-cases 
-                 */
-                C = B->left;
-                if (C == *new) { /* Case C */
-                    CCR(&B, new);
-                    /* now old_new is above old_B */
-                    CR(&ya, &B);
-                    /* now old_new is the parent of ya and B */
+                 if (B->balance == -1) {
+                     /**
+                      * case 1: ya and B have same polarity (both taller on the right)
+                      *  - one rotation only 
+                      *  - CCR rotation: B becomes parent of ya
+                      */
+                     CCR(&ya, &B);
+                     ya->balance = 0;
+                     B->balance = 0;
+                 } 
+                 if (B->balance == 1) {
+                     /**
+                      * case 2: ya and B different polarity
+                      *  => ya taller on the left; B taller on the right
+                      *  - B->left ⇔  C                                    
+                      *  - 2 rotations
+                      *  - three sub-cases 
+                      */
+                     C = B->left;
+                     if (C == *new) { /* Case C: C is the leaf node inserted, B is its parent */
+                         CR(&B, new);
+                         CCR(&ya, &B);
+                         /* preventional asserts */
+                         assert(ya->left == B);
+                         assert(ya->right == *new);
+                         assert(B->key <= ya->key);
+                         assert(ya->key <= (*new)->key);
 
+                         ya->balance = 0;
+                         B->balance = 0;
+                         (*new)->balance = 0;
+                     } else if (key <= C->key ) { /* case A: C has subtrees, and *new
+                                                    resides on the left */
+                        CR(&B, &C);
+                        CCR(&ya, &B);
+                        ya->balance = 0;
+                        B->balance = 0;
+                        C->balance = -1;
+                    } else { /* case B: C has subtrees, and *new resides on the right */
+                        CR(&B, &C);
+                        CCR(&ya, &B);
+                        ya->balance = 0;
+                        B->balance = 1;
+                        C->balance = 0;
+                    }
 
-                } else if (key <= C->key) {
+                 }
 
-                } else {
-
-                }
-            }
-
-        } break;
+             } break;
     case 2: {
-            if (B->balance == 1) {
-                /**
-                 * case 1: ya and B have same polarity (both taller on the left)
-                 *  - one rotation only 
-                 *  - CR rotation: B becomes the parent of ya
-                 */
-                CR(&ya, &B);
-                ya->balance = 0;
-                B->balance = 0;
-            }
-            if (B->balance == -1) {
-                /**
-                 * case 2: ya and B have different polarity 
-                 *      => ya taller on the left; B taller on the right
-                 *  - B->right ⇔  C
-                 *  - 2 rotations
-                 *  - three sub-cases 
-                 */
-                C = B->right;
-                if (C == *new) { /* case C: LR rotation and C has no subtrees */
-                    CR(&B, new);
-                    /* now old_new is above old_B */
-                    CCR(&ya, &B);
-                    /* now old_new is the parent of ya and B */
-                    assert(ya->left == B);
-                    assert(ya->right == *new);
-                    ya->balance = 0;
-                    B->balance = 0;
-                    (*new)->balance = 0;
-                } else if (key <= C->key ) { /* case A: C has subtrees, and *new
-                                                resides on the left */
-                    CR(&B, &C);
-                    CCR(&ya, &B);
-                    assert(ya->left == C);
-                    assert(ya->right == B);
-                    ya->balance = 0;
-                    B->balance = 0;
-                    C->balance = -1;
-                } else { /* case B: C has subtrees, and *new resides on the right */
-                    CCR(&B, &C);
+                if (B->balance == 1) {
+                    /**
+                     * case 1: ya and B have same polarity (both taller on the left)
+                     *  - one rotation only 
+                     *  - CR rotation: B becomes the parent of ya
+                     */
                     CR(&ya, &B);
-                    assert(ya->left == C);
-                    assert(ya->right == B);
                     ya->balance = 0;
-                    B->balance = 1;
-                    C->balance = 0;
+                    B->balance = 0;
                 }
-            } 
-        } break;
+                if (B->balance == -1) {
+                    /**
+                     * case 2: ya and B have different polarity 
+                     *      => ya taller on the left; B taller on the right
+                     *  - B->right ⇔  C
+                     *  - 2 rotations
+                     *  - three sub-cases 
+                     */
+                    C = B->right;
+                    if (C == *new) { /* case C: LR rotation and C has no subtrees */
+                        CCR(&B, new);
+                        /* now old_new is above old_B */
+                        CR(&ya, &B);
+                        /* now old_new is the parent of ya and B */
+                        assert(ya->left == B);
+                        assert(ya->right == *new);
+                        assert(B->key <= ya->key);
+                        assert(ya->key <= (*new)->key);
+                        ya->balance = 0;
+                        B->balance = 0;
+                        (*new)->balance = 0;
+                    } else if (key <= C->key ) { /* case A: C has subtrees, and *new
+                                                    resides on the left */
+                        CR(&B, &C);
+                        CCR(&ya, &B);
+                        assert(ya->left == C);
+                        assert(ya->right == B);
+                        ya->balance = 0;
+                        B->balance = 0;
+                        C->balance = -1;
+                    } else { /* case B: C has subtrees, and *new resides on the right */
+                        CCR(&B, &C);
+                        CR(&ya, &B);
+                        assert(ya->left == C);
+                        assert(ya->right == B);
+                        ya->balance = 0;
+                        B->balance = 1;
+                        C->balance = 0;
+                    }
+                } 
+            } break;
     default:
-        log_err(__func__, "youngest ancestor has weird balance after balance update");
-        fprintf(stderr, "[%s], ya->balance = %d\n", __func__, ya->balance);
-        goto insert_error;
+            log_err(__func__, "youngest ancestor has weird balance after balance update");
+            fprintf(stderr, "[%s], ya->balance = %d\n", __func__, ya->balance);
+            goto insert_error;
     }
 
 insert_success:
@@ -230,6 +249,17 @@ insert_error:
 int avl_delete(Tnode **a_root, int key)
 {
     return 0;
+}
+
+void avl_destroy(Tnode **a_root)
+{
+    assert(a_root && "parameter a_root needs to be a valid Tnode **");
+    if (!*a_root)
+        return;
+    avl_destroy(&(*a_root)->left);
+    avl_destroy(&(*a_root)->right);
+    free(*a_root);
+    *a_root = NULL;
 }
 
 int avl_print(Tnode *root, FILE *fp)
@@ -297,15 +327,15 @@ static void _avl_write_preorder(Tnode *root, FILE *fp)
  *      - height balance is UPDATED
  *      - NOTHING ELSE IS CHANGED
  */
-static inline void _balance_update_along(Tnode *start, Tnode *end)
+static inline void _update_balance_along(Tnode *start, Tnode *end)
 {
     /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
     if (!start) {
-        log_err(__func__, "expected start == ya (youngest ancestor) to be non-NULL");
+        log_err("expected start == ya (youngest ancestor) to be non-NULL", __func__);
         return;
     }
     if (!end) {
-        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
+        log_err("expected end == parent of newly inserted node to be non-NULL", __func__);
         return;
     }
     while (start != end) {

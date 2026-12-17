@@ -35,6 +35,7 @@ int main(int argc, char *argv[])
         fp = fopen(argv[3], "wb");
         avl_print(root, fp);
         fclose(fp);
+        avl_destroy(&root);
     } else if (strcmp(argv[1], "-e") == 0) {
         /* 1. open infile: another binary file
          * 2. read and decide if this is a valid BST

@@ -35,6 +35,9 @@ int avl_insert(Tnode **a_root, int key);
 /* deletion */
 int avl_delete(Tnode **a_root, int key);
 
+/* free entire tree */
+void avl_destroy(Tnode **root);
+
 /* produce outfile */
 int avl_print(Tnode *root, FILE *fp);
 
