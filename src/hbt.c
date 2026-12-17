@@ -30,9 +30,8 @@ int avl_create(FILE *fp, Tnode **a_root)
         goto build_err;
     }
     struct line_entry { int key; char instr; } line = { 0 };
-    do {
-        fread(&(line.key), sizeof(line.key), 1, fp);
-        fread(&(line.instr), sizeof(line.instr), 1, fp);
+    while (fread(&(line.key), sizeof(line.key), 1, fp) == 1 &&
+           fread(&(line.instr), sizeof(line.instr), 1, fp) == 1) {
         switch (line.instr) {
         case 'i':
             /* insert to the tree */
@@ -50,7 +49,7 @@ int avl_create(FILE *fp, Tnode **a_root)
             ret = 0;
             goto build_err;
         }
-    } while (!feof(fp));
+    }
 build_err:
     fclose(fp);
     return ret;
@@ -102,6 +101,15 @@ int avl_insert(Tnode **a_root, int key)
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
     if (!parent && !ya) { /* inserting to an empty tree */
         printf("inserting to empty tree\n");
+        goto insert_success;
+    }
+    if (!ya) {  
+        printf("inserting to a tree with a single node\n");
+        if (key <= parent->key) {
+            parent->balance++;
+        } else {
+            parent->balance--;
+        }
         goto insert_success;
     }
     /* update parent's balance, this decides if the tree grows taller  */

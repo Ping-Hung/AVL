@@ -29,6 +29,16 @@ int main(int argc, char *argv[])
          * 3. print BST constructed to outfile (binary file): pre-order traversal
          */
         fp = fopen(argv[2], "rb");
+#ifdef DEBUG
+        int key;
+        char instr;
+        while (fread(&key, sizeof(key), 1, fp) == 1 &&
+               fread(&instr, sizeof(instr), 1, fp)) {
+            fprintf(stdout, "%d %c\n", key, instr);
+        } 
+        fclose(fp);
+        return EXIT_SUCCESS;
+#endif
         avl_create(fp, &root);
         fclose(fp);
 
