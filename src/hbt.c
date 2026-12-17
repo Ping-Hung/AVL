@@ -100,23 +100,18 @@ int avl_insert(Tnode **a_root, int key)
     }
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
     if (!parent && !ya) { /* inserting to an empty tree */
-        printf("inserting to empty tree\n");
+        fprintf(stderr, "inserting to empty tree\n");
         goto insert_success;
     }
-    if (!ya) {  
-        printf("inserting to a tree with a single node\n");
-        if (key <= parent->key) {
-            parent->balance++;
-        } else {
-            parent->balance--;
-        }
-        goto insert_success;
-    }
-    /* update parent's balance, this decides if the tree grows taller  */
+    /* update parent's balance, to decide if the tree grows taller */
     if (key <= parent->key) {
         parent->balance++;
     } else {
         parent->balance--;
+    }
+    if (!ya) {  
+        fprintf(stderr, "inserting to a tree with a single node\n");
+        goto insert_success;
     }
     /*  update balance from ya to *new (parent's child) (depending on how parent->balance) */
     if (parent->balance == 0) {
@@ -305,9 +300,10 @@ static void _avl_write_preorder(Tnode *root, FILE *fp)
     }
     int key = root->key;
     char config = (char)root->balance;
-    if (key < HBT_MIN || key > HBT_MAX) {
+    if (key  < INT_MIN || key > INT_MAX) { /* already "cast" 29-bit key into 31-bit, so use 31-bit value to check */
         log_err(__func__, "\tinvalid key");
-        fprintf(stderr, "key = %d\n", key);
+        fprintf(stderr, "key = %d = %x\n", key, key);
+        fprintf(stderr, "%x\n", HBT_MIN);
         return;
     }
     if (config < 0 || config > 3) {
@@ -339,11 +335,11 @@ static inline void _update_balance_along(Tnode *start, Tnode *end)
 {
     /* only consider the case which parent of the newly inserted node has balance of 1, -1 */
     if (!start) {
-        log_err("expected start == ya (youngest ancestor) to be non-NULL", __func__);
+        log_err( __func__, "expected start == ya (youngest ancestor) to be non-NULL");
         return;
     }
     if (!end) {
-        log_err("expected end == parent of newly inserted node to be non-NULL", __func__);
+        log_err(__func__, "expected end == parent of newly inserted node to be non-NULL");
         return;
     }
     while (start != end) {

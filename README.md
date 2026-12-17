@@ -7,7 +7,7 @@ $O(\log n)$
 - [x] main function, interpret the flag options
 - [ ] evaluate tree config (`-e`): all
 - [ ] build tree (`-b`): insertion
-- [ ] dedicated tear-down function (optional)
+- [x] dedicated tear-down function (optional)
 
 # Side Notes:
 * examples/ops[\d+].b are binary files: they are stored in **little endian order** (least

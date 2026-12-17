@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <limits.h>
 
 /* balanced tree/node: -1 ≤ node.balance ≤ 1 */
 typedef struct _Tnode {
@@ -19,7 +20,7 @@ typedef struct _Tnode {
 #define HBT_MIN -HBT_MAX - 1
 
 /* helper util (like loggers) */
-#define log_err(msg, src) fprintf(stderr, "[%s] %s\n", (src), (msg))
+#define log_err(src, msg) fprintf(stderr, "[%s] %s\n", (src), (msg))
 
 /*
  * input: file specifying how a tree should be built
