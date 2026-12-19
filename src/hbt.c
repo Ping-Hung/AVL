@@ -29,7 +29,7 @@ int avl_create(FILE *fp, Tnode **a_root)
         return -1;
     }
     struct line_entry { int key; char instr; } line = { 0 };
-    while (fread(&(line.key), sizeof(line.key), 1, fp) == sizeof(line.key) &&
+    while (fread(&(line.key), sizeof(line.key), 1, fp) == 1 &&
            fread(&(line.instr), sizeof(line.instr), 1, fp) == 1) {
         switch (line.instr) {
         case 'i':
@@ -71,7 +71,7 @@ int avl_insert(Tnode **a_root, int key)
 {
     assert(a_root && "parameter a_root needs to be non-NULL");
     Tnode **ya = a_root; /* youngest ancestor */
-    Tnode *parent = NULL;   /* "containter" of new (i.e. new is parent's left or right field */
+    Tnode *parent = NULL;   /* "containter" of new (i.e. new is parent's left or right field) */
     Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
     while (*new) {
@@ -92,7 +92,7 @@ int avl_insert(Tnode **a_root, int key)
         return 0;
     }
     **new = (Tnode) {.key = key, .balance = 0, .left = NULL, .right = NULL};
-    if (*ya == NULL) { /* inserting to an empty tree */
+    if (*ya == *new) {
         fprintf(stderr, "inserting to empty tree\n");
         return 1;
     }
@@ -103,7 +103,7 @@ int avl_insert(Tnode **a_root, int key)
         parent->balance--;
     }
 
-    if (ya == a_root) {  
+    if (ya == a_root && parent == *a_root) {  
         fprintf(stderr, "inserting to a tree with a single node\n");
         return 1;
     }
@@ -113,6 +113,8 @@ int avl_insert(Tnode **a_root, int key)
          * of rotation*/
         return 1;
     }
+
+    // TODO: refactor below to a helper named _rebalance
     /* parent->balance can only be -1 or 1 now (i.e. taller on one side) */
     /* update the balances of the subtree rooted at ya: top-down */
     _update_balance_along(*ya, parent);
@@ -126,7 +128,6 @@ int avl_insert(Tnode **a_root, int key)
 
     /* at this point, *new is the newly inserted node; parent is its parent; (*ya) is the youngest
      * ancestor */
-    // TODO: refactor below to a helper named _rebalance
     Tnode *B = (key <= (*ya)->key) ? (*ya)->left : (*ya)->right; // may also consider using
                                                                  // (*ya)->balance to decide which
                                                                  // child to take on
@@ -191,9 +192,7 @@ int avl_insert(Tnode **a_root, int key)
                      */
                     CR(ya);
                     (*ya)->balance = 0;
-                    B->balance = 0;
-
-                    *a_root = (*ya);   // I think this is a tentative solution for this case only
+                    (*ya)->right->balance = 0; /* old ya and ya needs to update balances */
                 }
                 if (B->balance == -1) {
                     /**
