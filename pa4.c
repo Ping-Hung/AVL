@@ -5,7 +5,7 @@
 
 static void usage(char *prog_name) 
 {
-    fprintf(stdout, "%s -[b|e] infile outfile\n", prog_name);
+    fprintf(stdout, "usage: %s -[b|e] infile outfile\n", prog_name);
 }
 static void eval_print_status(int op, int bst, int hbt) 
 {

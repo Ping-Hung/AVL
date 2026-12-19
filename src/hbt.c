@@ -56,7 +56,7 @@ exit:
 /**
  * @brief: Search and insert key to tree referred to by *a_root.
  * @precondition: 
- *      - balanced BST with n nodes
+ *      - balanced BST with n nodes pointed by *a_root
  *      - BST property maintained
  * @postcondition: 
  *      - balanced BST with a node containing *key* inserted
@@ -65,7 +65,7 @@ exit:
  * @outline
  *      1. Search and insert key to tree referred to by *a_root.
  *      2. Perform rotations to balance the tree
- * [note]: duplicate nodes are put to the **left subtree**
+ * [note]: duplicate nodes are put to the **left**
  */
 int avl_insert(Tnode **a_root, int key)
 {
@@ -140,9 +140,11 @@ int avl_insert(Tnode **a_root, int key)
                       *  - CCR rotation: B becomes parent of (*ya)
                       */
                      CCR(ya);
-                     (*ya)->balance = 0;
-                     B->balance = 0;
-                     *a_root = (*ya);  // tentative solution, might only for this case only
+                    /* CCR garauntees *ya refer to the root of rotated subtree 
+                     * (i.e. *ya == B(child of old ya))
+                     * only (?) old ya and ya needs to update balances */
+                    (*ya)->balance = 0;
+                    (*ya)->left->balance = 0; 
                  } 
                  if (B->balance == 1) {
                      /**
@@ -191,8 +193,9 @@ int avl_insert(Tnode **a_root, int key)
                      *  - CR rotation: B becomes the parent of (*ya)
                      */
                     CR(ya);
+                    /* only (?) old ya and ya needs to update balances */
                     (*ya)->balance = 0;
-                    (*ya)->right->balance = 0; /* old ya and ya needs to update balances */
+                    (*ya)->right->balance = 0; 
                 }
                 if (B->balance == -1) {
                     /**
@@ -351,9 +354,11 @@ static inline void _update_balance_along(Tnode *start, Tnode *end)
  * @brief: clock wise rotation 
  * @precondition: 
  *  - subtree != NULL and *subtree != NULL
+ *  - subtree is the root of the subtree being rotated
  *  - (*subtree)->left == child
  *  - BST property maintained
  * @postcondition:
+ *  - *subtree remains the root of the rotated tree
  *  - BST property maintained
  *  - Children of *subtree are still attached to subtree, but in different topology
  */
@@ -374,6 +379,7 @@ static inline void  CR(Tnode **subtree)
  *  - (*subtree)->right == child
  *  - BST property maintained
  * @postcondition:
+ *  - *subtree remains the root of the rotated tree
  *  - BST property maintained
  *  - Children of *subtree are still attached to subtree, but in different topology
  */
