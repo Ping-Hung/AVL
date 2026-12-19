@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-
 int main(void)
 {
     int keys[] = {-1, -2, -3};
