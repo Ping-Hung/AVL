@@ -1,1 +1,26 @@
 #include "../include/evaluate.h"
+
+/**
+ * input: binary tree rooted at root
+ * output: 0 or 1 ⇔  not BST or is BST
+ * criteria: 
+ *  - NULL/empty tree is a valid bst
+ *  - valid bst has valid right subtree and valid left subtree
+ *  - root->right->key > root->key ≥ root->left->key
+ */
+int evaluate_BST(Tnode *root)
+{
+    if (!root) {
+        /* NULL is a valid BST */
+        return 1;
+    }
+    int ret = evaluate_BST(root->left);
+    if (ret && root->left) {
+        ret &= root->left->key <= root->key;
+    }
+    ret &= evaluate_BST(root->right);
+    if (ret && root->right) {
+        ret &= root->right->key > root->key;
+    }
+    return ret;
+}

@@ -3,18 +3,11 @@
 #include "hbt.h"
 
 /* 
- * input: HBT
+ * input: binary tree that may be unbalanced or not following BST property
  * output: printf("%d,%d,%d", op_err, is_bst, is_hbt)
  */
 
-enum status {
-    NORMAL,
-    E_NO_TREE,
-    /* imbalanced cases */
-    E_HEAVY_RIGHT,  
-    E_HEAVY_LEFT
-};
-
-enum status evaluate_evaluate(Tnode *root);
+int evaluate_height_balance(Tnode *root);
+int evaluate_BST(Tnode *root);
 
 #endif

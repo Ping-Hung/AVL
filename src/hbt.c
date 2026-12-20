@@ -70,8 +70,8 @@ exit:
 int avl_insert(Tnode **a_root, int key)
 {
     assert(a_root && "parameter a_root needs to be non-NULL");
-    Tnode **ya = a_root; /* youngest ancestor */
-    Tnode *parent = NULL;   /* "containter" of new (i.e. new is parent's left or right field) */
+    Tnode **ya = a_root;  /* youngest ancestor */
+    Tnode *parent = NULL;/* "containter" of new (i.e. new is parent's left or right field) */
     Tnode **new = a_root;
     /* search for a spot to insert, this spot should be a NULL node */
     while (*new) {
@@ -114,7 +114,6 @@ int avl_insert(Tnode **a_root, int key)
         return 1;
     }
 
-    // TODO: refactor below to a helper named _rebalance
     /* parent->balance can only be -1 or 1 now (i.e. taller on one side) */
     /* update the balances of the subtree rooted at ya: top-down */
     _update_balance_along(*ya, parent);
@@ -126,8 +125,10 @@ int avl_insert(Tnode **a_root, int key)
     } 
 
 
+    // TODO: refactor below to a helper named _rebalance
     /* at this point, *new is the newly inserted node; parent is its parent; (*ya) is the youngest
      * ancestor */
+    _rebalance(ya);
     Tnode *B = (key <= (*ya)->key) ? (*ya)->left : (*ya)->right; // may also consider using
                                                                  // (*ya)->balance to decide which
                                                                  // child to take on
@@ -149,7 +150,7 @@ int avl_insert(Tnode **a_root, int key)
                  if (B->balance == 1) {
                      /**
                       * case 2: (*ya) and B have different polarities
-                      *  ⇒ (*ya) taller on the left; B taller on the right
+                      *      ⇒  (*ya) taller on the left; B taller on the right
                       *  - B->left ⇔  C                                    
                       *  - 2 rotations
                       *  - three sub-cases 
@@ -239,7 +240,7 @@ int avl_insert(Tnode **a_root, int key)
                 } 
             } break;
     default:
-            log_err(__func__, "youngest ancestor has weird balance after balance update");
+            log_err(__func__, "youngest ancestor has abnormal balance value");
             fprintf(stderr, "[%s], (*ya)->balance = %d\n", __func__, (*ya)->balance);
             return 0;
     }
@@ -392,3 +393,15 @@ static inline void CCR(Tnode **subtree)
     child->left = *subtree;
     *subtree = child;
 }
+
+/**
+ * @brief: decides how many/which type of rotation needs to performed to restore height
+ * balanceness
+ * @precondition:
+ *  - 
+ * @postcondition:
+ *  - The subtree is height balanced (each tree node has balance of 0 or ±1)
+ *  - Total number of nodes remain unchanged
+ *  - BST property is maintained
+ */
+static inline void _rebalance(Tnode **subtree)
