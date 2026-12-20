@@ -297,15 +297,14 @@ static inline void _rebalance(Tnode **subtree, Tnode **new_node)
                       * case 1: (*subtree) and B have same polarity (both taller on the right)
                       *  - one rotation only 
                       *  - CCR rotation: B becomes parent of (*subtree)
-                      * subtree →  [R]                                          subtree →    B
-                      *        /        \       Counter-Clock-Wise Rotation               /     \ 
-                      *       T1        B  ← B             ⇒                             [R]    T3
-                      *                / \                                              /  \
-                      *               T2 T3                                            T1  T2 
+                      * subtree →  [R]                                     subtree →    B
+                      *           /  \       Counter-Clock-Wise Rotation              /   \ 
+                      *          T1  B  ← B             ⇒                           [R]   T3
+                      *             / \                                            /  \
+                      *           T2  T3                                          T1  T2 
                       */
                      CCR(subtree);
-                     assert(B == *subtree && 
-                            "CCR should promote the right child into the new root");
+                     assert(B == *subtree && "CCR should promote the right child into the new root");
                     (*subtree)->balance = 0;
                     (*subtree)->left->balance = 0; 
                  } 
@@ -330,8 +329,9 @@ static inline void _rebalance(Tnode **subtree, Tnode **new_node)
                          (*subtree)->balance = 0;
                          B->balance = 0;
                          (*new_node)->balance = 0;
-                     } else if ((*new_node)->key <= B->left->key ) { /* case A: C has subtrees, and *new_node resides
-                                                           on the left */
+                     } else if ((*new_node)->key <= B->left->key ) { /* case A: C has subtrees, and
+                                                                      *new_node resides on the left
+                                                                      */
                          CR(&B);
                          CCR(subtree);
                          (*subtree)->balance = 0;
