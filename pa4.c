@@ -45,12 +45,18 @@ int main(int argc, char *argv[])
         fclose(fp);
         avl_destroy(&root);
     } else if (strcmp(argv[1], "-e") == 0) {
-        /* 1. open infile: another binary file
-         * 2. read and check BST property
-         * 3. read and check height-balance-ness
-         */
         fp = fopen(argv[2], "rb");
-
+        if (fp) {
+            infile_valid = 1;
+            is_bst = evaluate_BST(root);
+            is_height_balanced = evaluate_height_balance(root);
+        } else {
+            infile_valid = 0;
+            log_err(__func__, "cannot open infile");
+            fprintf(stderr, "infile = %s\n", argv[2]);
+            eval_print_status(infile_valid, is_bst, is_height_balanced);
+            return EXIT_FAILURE;
+        }
         fclose(fp);
         eval_print_status(infile_valid, is_bst, is_height_balanced);
     } else {

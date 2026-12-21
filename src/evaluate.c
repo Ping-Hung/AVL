@@ -25,17 +25,25 @@ static int _validate_bst(Tnode *root, int min, int max)
  */
 int evaluate_BST(Tnode *root)
 {
+    return _validate_bst(root, INT_MIN, INT_MAX);
+}
+
+/**
+ * input: binary tree rooted at root
+ * output: 0 or 1 ⇔  not height-balanced or is height-balanced
+ * criteria: 
+ *  - NULL/empty tree is height balanced
+ *  - Tnode *node is height balanced iff node->balance = 0 or ±1
+ *  - height-balanced tree has valid children (left and right subtree)
+ */
+int evaluate_height_balance(Tnode *root)
+{
     if (!root) {
-        /* NULL is a valid BST */
         return 1;
     }
-    int ret = evaluate_BST(root->left);
-    if (ret && root->left) {
-        ret &= root->left->key <= root->key;
+    if (evaluate_height_balance(root->left) &&
+        evaluate_height_balance(root->right)) {
+        return root->balance == -1 || root->balance == 0 || root->balance == 1;
     }
-    ret &= evaluate_BST(root->right);
-    if (ret && root->right) {
-        ret &= root->right->key > root->key;
-    }
-    return ret;
+    return 0;
 }
